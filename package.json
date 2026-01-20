@@ -1,0 +1,55 @@
+{
+  "name": "Herion",
+  "version": "1.0.0-a",
+  "description": "A discord template written in TypeScript",
+  "main": "src/startup.ts",
+  "scripts": {
+    "start": "bun src/startup",
+    "dev": "bun --watch src/startup",
+    "init": "bun helper/setup.ts",
+    "db:push": "bun run create-db && bunx drizzle-kit push"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SamTheDevDE/Herion.git"
+  },
+  "keywords": [
+    "typescript",
+    "ts",
+    "discord",
+    "template",
+    "client",
+    "bot",
+    "easy-to-use"
+  ],
+  "author": "SamTheDevDE",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/SamTheDevDE/Herion/issues"
+  },
+  "homepage": "https://github.com/SamTheDevDE/Herion#readme",
+  "dependencies": {
+    "colors": "^1.4.0",
+    "concurrently": "^9.2.1",
+    "dateformat": "^5.0.3",
+    "discord.js": "14.22.1",
+    "drizzle-orm": "^0.45.1",
+    "pg": "^8.17.1",
+    "typescript": "5.9.2"
+  },
+  "devDependencies": {
+    "@types/dateformat": "^5.0.3",
+    "@types/node": "24.3.0",
+    "@types/pg": "^8.16.0",
+    "dotenv": "^17.2.3",
+    "drizzle-kit": "^0.31.8",
+    "readline-sync": "^1.4.10",
+    "tsx": "^4.21.0",
+    "@types/bun": "latest"
+  },
+  "packageManager": "bun@1.1.13",
+  "private": true,
+  "peerDependencies": {
+    "typescript": "^5"
+  }
+}

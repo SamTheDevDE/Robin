@@ -1,0 +1,11 @@
+node_modules/
+package-lock.json
+*.sql
+bun.lock
+migration_lock.toml
+.vscode/
+drizzle/
+
+# Remove sensitive
+.env
+config.ts
