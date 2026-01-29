@@ -9,6 +9,7 @@ import { SlashCommand } from "./structures/SlashCommand";
 import { EventFile } from "./types/event";
 import { ButtonOptions, ModalOptions, SelectMenuOptions, AutocompleteOptions, MessageContextOptions, UserContextOptions } from "./types/interaction";
 import { MessageTriggerFile } from "./types/trigger";
+import { start } from "./api/api";
 
 export class ExtendedClient extends Client implements ExtendedClientOptions {
     // some public variables
@@ -26,6 +27,7 @@ export class ExtendedClient extends Client implements ExtendedClientOptions {
     public userContexts: Collection<string, UserContextOptions> = new Collection();
     public messageTriggers: Collection<string, MessageTriggerFile> = new Collection();
     public config: Collection<string, any> = new Collection();
+    public db: any;
 
     // change this in order to change the presence, allowedMentions, intents and the shard amount
     constructor() {
@@ -47,7 +49,7 @@ export class ExtendedClient extends Client implements ExtendedClientOptions {
 
 class HerionClient {
     public log = Logger.getInstance();
-    public db = new Database(this.log as Logger);
+    public db = new Database(this.log);
     public commands = new Collection();
     public events = new Collection();
     private token: string = "";
@@ -64,8 +66,13 @@ class HerionClient {
     async start(): Promise<void> {
       try {
         // initialize the database and log the success
-        this.db.initialize();
+        await this.db.initialize();
         this.log.info("Database connection initialized.");
+        
+        // Make database accessible to client events
+        this.client.db = this.db;
+        
+        await start(this.log as Logger);
         // then log into the client and log success
         await this.client.login(this.token);
         this.log.info("Discord client logged in successfully.");

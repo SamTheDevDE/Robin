@@ -1,0 +1,99 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: ohelper-db
+    environment:
+      POSTGRES_USER: ohelper
+      POSTGRES_PASSWORD: ohelper_password
+      POSTGRES_DB: ohelper
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ohelper"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ohelper_network
+
+  # o!helper Bot
+  bot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ohelper-bot
+    environment:
+      # Bot Configuration
+      DISCORD_TOKEN: ${DISCORD_TOKEN}
+      
+      # Database
+      DATABASE_URL: postgresql://ohelper:ohelper_password@postgres:5432/ohelper
+      
+      # osu! API
+      OSU_CLIENT_ID: ${OSU_CLIENT_ID}
+      OSU_CLIENT_SECRET: ${OSU_CLIENT_SECRET}
+      
+      # API Server
+      API_PORT: 8000
+      API_HOST: 0.0.0.0
+      
+      # Environment
+      NODE_ENV: production
+    
+    ports:
+      - "8000:8000"
+    
+    depends_on:
+      postgres:
+        condition: service_healthy
+    
+    restart: unless-stopped
+    
+    networks:
+      - ohelper_network
+    
+    # Health check
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+    
+    # Logging
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  ohelper_network:
+    driver: bridge
+
+# Usage:
+# 1. Create .env file with required variables:
+#    DISCORD_TOKEN=your_token
+#    OSU_CLIENT_ID=your_id
+#    OSU_CLIENT_SECRET=your_secret
+#
+# 2. Start services:
+#    docker-compose up -d
+#
+# 3. Check logs:
+#    docker-compose logs -f bot
+#
+# 4. Stop services:
+#    docker-compose down
+#
+# 5. Remove all data:
+#    docker-compose down -v

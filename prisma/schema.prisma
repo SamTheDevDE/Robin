@@ -1,0 +1,201 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  DEVELOPER
+  USER
+}
+
+model User {
+  id            String     @id
+  username      String
+  roles         UserRole[] @default([USER])
+  isBlacklisted Boolean    @default(false)
+
+  // osu! OAuth fields
+  osuId           String?   @unique
+  osuUsername     String?
+  osuAccessToken  String?
+  osuRefreshToken String?
+  osuTokenExpiry  DateTime?
+  linkedAt        DateTime?
+
+  // Relations
+  guilds        GuildMember[]
+  createdGuilds Guild[]
+  settings      UserSettings?
+  trackedScores TrackedScore[]
+  achievements  Achievement[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Guild {
+  id      String @id
+  name    String
+  ownerId String
+  owner   User   @relation(fields: [ownerId], references: [id])
+
+  members               GuildMember[]
+  notificationChannelId String?
+  guildSettings         GuildSettings?
+  notificationTemplates NotificationTemplate[]
+  trackedPlayers        TrackedPlayer[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model GuildSettings {
+  id      String @id @default(cuid())
+  guildId String @unique
+  guild   Guild  @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  // Prefix and display settings
+  prefix     String @default("!")
+  embedColor String @default("#4052D9") // Discord Blurple
+
+  // Notification settings
+  notificationChannelId String?
+  enableNotifications   Boolean @default(true)
+
+  // Tracking settings
+  enableTracking     Boolean @default(true)
+  trackingInterval   Int     @default(10) // minutes, 5-60
+  defaultMentionRole String? // Role ID for mentions
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model NotificationTemplate {
+  id      String @id @default(cuid())
+  guildId String
+  guild   Guild  @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  // Event type: FC, SS, RANK_UP, MEDAL, NEW_SCORE, TOP_PLAY
+  eventType String
+
+  // Template configuration
+  messageTemplate String // JSON string with template variables
+  enabled         Boolean @default(true)
+  channelId       String?
+  mentionRoleId   String?
+  mentionUserId   String?
+
+  @@unique([guildId, eventType])
+  @@index([guildId])
+}
+
+model TrackedPlayer {
+  id      String @id @default(cuid())
+  guildId String
+  guild   Guild  @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  osuUserId     String // osu! user ID
+  osuUsername   String
+  discordUserId String // Discord user ID for notifications
+
+  // Performance filtering
+  minPP       Float @default(0)
+  minAccuracy Float @default(0)
+
+  // Tracking state
+  lastChecked DateTime?
+  lastScoreId String?
+  isActive    Boolean   @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([guildId, osuUserId])
+  @@index([guildId])
+  @@index([lastChecked])
+}
+
+model GuildMember {
+  userId  String
+  guildId String
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@id([userId, guildId])
+  @@index([userId])
+  @@index([guildId])
+}
+
+model UserSettings {
+  userId String @id
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Notification toggles
+  notifyFC         Boolean @default(true)
+  notifyTopPlay    Boolean @default(true)
+  notifyRank       Boolean @default(true)
+  notifyMedals     Boolean @default(false)
+  notificationMode String  @default("channel") // "dm", "channel", "both", "none"
+  channelId        String?
+
+  // Privacy settings
+  anonymizeData Boolean @default(false)
+  showProfile   Boolean @default(true)
+  showRecent    Boolean @default(true)
+
+  // Display preferences
+  embedColor    String? // Hex color
+  preferredMode String  @default("osu") // "osu", "taiko", "fruits", "mania"
+  compactMode   Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model TrackedScore {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  osuScoreId String   @unique
+  beatmapId  String
+  pp         Float
+  rank       String // SS, S, A, etc.
+  accuracy   Float
+  combo      Int
+  mods       String[] // Array of mod acronyms
+  mode       String // osu, taiko, fruits, mania
+  isFC       Boolean  @default(false)
+
+  playedAt  DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([beatmapId])
+  @@index([playedAt])
+}
+
+model Achievement {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  medalId   String
+  medalName String
+
+  unlockedAt DateTime @default(now())
+
+  @@unique([userId, medalId])
+  @@index([userId])
+}

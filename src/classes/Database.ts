@@ -1,25 +1,32 @@
-import 'dotenv/config';
-import { drizzle } from 'drizzle-orm/node-postgres';
+import "dotenv/config";
+import { PrismaPg } from '@prisma/adapter-pg'
+import { PrismaClient } from '@prisma/client';
 import Logger from './Logger'
 
 class Database {
-    private static _instance: ReturnType<typeof drizzle> | null = null;
+    private static _instance: PrismaClient | null = null;
     private _log: Logger;
-
+    private adapter: any;
+    private connectionString = process.env.DATABASE_URL || '';
+ 
     public constructor(logger: Logger) {
         this._log = logger;
+        this.adapter = new PrismaPg({ connectionString: this.connectionString })
         this.initialize();
     }
 
     initialize() {
+        // checks if there is already an instance of "database" if not make one
         if (!Database._instance) {
-            const db = drizzle({
-                connection: {
-                    connectionString: process.env.DATABASE_URL || '',
-                    ssl: false
-                }
-            });
-            Database._instance = db;
+            try {
+                Database._instance = new PrismaClient({ adapter: this.adapter});
+                Database._instance.$connect()
+                    .then(() => this._log.info('Prisma client connected successfully.'))
+                    .catch((err: any) => this._log.error('Error connecting to Prisma client:', err));
+            } catch (error) {
+                this._log.error('Failed to initialize Prisma client:', error);
+                throw error;
+            }
         }
     }
 

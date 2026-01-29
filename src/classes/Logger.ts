@@ -10,26 +10,25 @@ export enum LogLevel {
 
 class Logger {
     private static instance: Logger;
+    private context: string;
     
-    private constructor() {}
+    constructor(context: string = 'Logger') {
+        this.context = context;
+    }
 
     public static getInstance(): Logger {
         // checks if there is an instance of logger if not make one
         if (!Logger.instance) {
-            Logger.instance = new Logger();
+            Logger.instance = new Logger('Global');
         }
         return Logger.instance;
     }
+    
     // function for formatting the messages outputted in the console
-    private formatMessage(level: LogLevel, message: string, optionalLevel?: String, ...args: any[]): string {
-        const timestamp = new Date().toUTCString()
-        const formattedArgs = args.length > 0 ? ` ${args.join(' ')}` : ''
-
-        if (optionalLevel) {
-            return `[${timestamp}] ${optionalLevel}: ${message}${formattedArgs}`
-        }
-
-        return `[${timestamp}] ${level}: ${message}${formattedArgs}`
+    private formatMessage(level: LogLevel, message: string, ...args: any[]): string {
+        const timestamp = new Date().toUTCString();
+        const formattedArgs = args.length > 0 ? ` ${args.join(' ')}` : '';
+        return `[${timestamp}] [${this.context}] ${level}: ${message}${formattedArgs}`;
     }
 
     // function to colorize the messages
@@ -47,25 +46,37 @@ class Logger {
                 return message;
         }
     }
+    
     // public function for outputting errors
     public error(message: string, ...args: any[]): void {
-        console.error(this.colorize(LogLevel.ERROR, this.formatMessage(LogLevel.ERROR, message, ...args)));
+        const formatted = this.formatMessage(LogLevel.ERROR, message, ...args);
+        console.error(this.colorize(LogLevel.ERROR, formatted));
     }
+    
     // public function for outputting infos
     public info(message: string, ...args: any[]): void {
-        console.info(this.colorize(LogLevel.INFO, this.formatMessage(LogLevel.INFO, message, ...args)));
+        const formatted = this.formatMessage(LogLevel.INFO, message, ...args);
+        console.info(this.colorize(LogLevel.INFO, formatted));
     }
+    
     // public function for outputting debug information (will only show if the environment variable "DEBUG" is true)
     public debug(message: string, ...args: any[]): void {
         if (process.env.DEBUG) {
-            console.debug(this.colorize(LogLevel.DEBUG, this.formatMessage(LogLevel.DEBUG, message, ...args)));
-        } else {
-            return;
+            const formatted = this.formatMessage(LogLevel.DEBUG, message, ...args);
+            console.debug(this.colorize(LogLevel.DEBUG, formatted));
         }
     }
+    
     // public function for outputting custom information which is neither info, error or debug 
     public custom(level: string, message: string, ...args: any[]): void {
-        console.log(this.colorize(LogLevel.CUSTOM, this.formatMessage(LogLevel.EMPTY, message, level, ...args)));
+        const formatted = this.formatMessage(LogLevel.CUSTOM, message, ...args);
+        console.log(this.colorize(LogLevel.CUSTOM, `[${level}] ${formatted}`));
+    }
+    
+    // public function for outputting warnings
+    public warn(message: string, ...args: any[]): void {
+        const formatted = this.formatMessage(LogLevel.DEBUG, message, ...args);
+        console.warn(this.colorize(LogLevel.DEBUG, formatted));
     }
 }
 

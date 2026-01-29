@@ -3,7 +3,7 @@
 import { execSync } from 'child_process';
 import { existsSync, copyFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
-import Logger from '../src/classes/Logger';
+import Logger from '../classes/Logger';
 
 const logger = Logger.getInstance();
 const { info, debug, error } = logger;

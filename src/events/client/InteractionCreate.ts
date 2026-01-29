@@ -18,8 +18,8 @@ export default {
                 const command = devCommand ?? Command;
                 if (!command) return;
 
-                const ownerIds = client.config.get('ownerIds') as string[];
-                if (command.ownerOnly && !ownerIds?.includes(interaction.user.id)) {
+                const ownerId = client.config.get('ownerId') as string;
+                if (command.ownerOnly && interaction.user.id !== ownerId) {
                     return interaction.reply({ content: 'This command can only be used by the bot owner!', flags: MessageFlags.Ephemeral });
                 }
                 await command.execute({ interaction: chat, client });
